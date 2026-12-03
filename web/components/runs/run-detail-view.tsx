@@ -5,6 +5,8 @@ import Link from "next/link";
 
 import { JsonBlock } from "@/components/json-block";
 import { OutcomeBadge, StatusBadge } from "@/components/run-badges";
+import { DivergencePanel } from "@/components/runs/divergence-panel";
+import { ReplayPanel } from "@/components/runs/replay-panel";
 import { RunTimeline } from "@/components/runs/run-timeline";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -85,6 +87,8 @@ export function RunDetailView({ id }: { id: string }) {
         <p className="font-mono text-xs text-muted-foreground">trace {run.trace_id}</p>
       </div>
 
+      {run.replay_of && <DivergencePanel runId={run.id} originalId={run.replay_of} />}
+
       <Card>
         <CardContent className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
           <Stat label="Started" value={formatTimestamp(run.started_at)} />
@@ -122,6 +126,8 @@ export function RunDetailView({ id }: { id: string }) {
         <h2 className="text-lg font-semibold tracking-tight">Timeline</h2>
         <RunTimeline steps={run.steps} />
       </section>
+
+      <ReplayPanel runId={run.id} />
 
       {Object.keys(run.meta).length > 0 && (
         <details>

@@ -14,6 +14,13 @@ export type Step = components["schemas"]["StepOut"];
 export type Project = components["schemas"]["ProjectOut"];
 export type ApiKey = components["schemas"]["ApiKeyOut"];
 export type ApiKeyCreated = components["schemas"]["ApiKeyCreated"];
+export type Job = components["schemas"]["JobOut"];
+export type ReplayRequest = components["schemas"]["ReplayRequest"];
+export type ReplayList = components["schemas"]["ReplayList"];
+export type ReplayItem = components["schemas"]["ReplayItem"];
+export type Divergence = components["schemas"]["DivergenceOut"];
+export type DivergenceBrief = components["schemas"]["DivergenceBrief"];
+export type AlignmentRow = components["schemas"]["AlignmentRow"];
 
 export class ApiError extends Error {
   constructor(
