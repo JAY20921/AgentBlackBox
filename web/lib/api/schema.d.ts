@@ -61,6 +61,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/jobs/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Claim the next job for a runner (API key required) */
+        post: operations["post_claim_v1_jobs_claim_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A job's status and result */
+        get: operations["get_job_v1_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/jobs/{job_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report a job as done */
+        post: operations["post_complete_v1_jobs__job_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/jobs/{job_id}/fail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report a job as failed */
+        post: operations["post_fail_v1_jobs__job_id__fail_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/projects": {
         parameters: {
             query?: never;
@@ -148,6 +216,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/runs/{run_id}/cassette": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The run's recorded LLM and tool calls, for replay */
+        get: operations["get_cassette_v1_runs__run_id__cassette_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/runs/{run_id}/divergence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How a replay run differs from its original */
+        get: operations["get_divergence_v1_runs__run_id__divergence_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/runs/{run_id}/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Queue a replay of a run (picked up by `abb runner`) */
+        post: operations["post_replay_v1_runs__run_id__replay_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/runs/{run_id}/replays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Replays of a run */
+        get: operations["get_replays_v1_runs__run_id__replays_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/traces": {
         parameters: {
             query?: never;
@@ -169,6 +305,30 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AlignmentRow */
+        AlignmentRow: {
+            /** Detail */
+            detail: string | null;
+            /** Kind */
+            kind: string | null;
+            /** Name */
+            name: string | null;
+            /** Original Seq */
+            original_seq: number | null;
+            /** Replay Name */
+            replay_name: string | null;
+            /** Replay Seq */
+            replay_seq: number | null;
+            /** Similarity */
+            similarity: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "match" | "different" | "missing" | "extra";
+            /** Step Kind */
+            step_kind: string;
+        };
         /** ApiKeyCreate */
         ApiKeyCreate: {
             /** Name */
@@ -231,6 +391,130 @@ export interface components {
             /** Revoked At */
             revoked_at: string | null;
         };
+        /** CassetteEntryOut */
+        CassetteEntryOut: {
+            /** Cache Key */
+            cache_key: string | null;
+            /** Error */
+            error: {
+                [key: string]: unknown;
+            } | null;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Request */
+            request: unknown;
+            /** Response */
+            response: unknown;
+            /** Seq */
+            seq: number;
+        };
+        /**
+         * CassetteOut
+         * @description Recorded calls of a run, in the SDK's cassette format (`agentblackbox.Cassette`).
+         */
+        CassetteOut: {
+            /** Entries */
+            entries: components["schemas"]["CassetteEntryOut"][];
+            /** Input */
+            input: unknown;
+            /** Name */
+            name: string | null;
+            /** Output */
+            output: unknown;
+            /** Run Id */
+            run_id: string | null;
+            /** Trace Id */
+            trace_id: string | null;
+            /** Version */
+            version: number;
+        };
+        /** DivergenceBrief */
+        DivergenceBrief: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Diverged */
+            diverged: boolean;
+            /** First Divergence Seq */
+            first_divergence_seq: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string | null;
+            /** Mode */
+            mode: string;
+            /**
+             * Original Run Id
+             * Format: uuid
+             */
+            original_run_id: string;
+            /**
+             * Replay Run Id
+             * Format: uuid
+             */
+            replay_run_id: string;
+            summary: components["schemas"]["DivergenceSummary"];
+        };
+        /** DivergenceOut */
+        DivergenceOut: {
+            /** Alignment */
+            alignment: components["schemas"]["AlignmentRow"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Diverged */
+            diverged: boolean;
+            /** First Divergence Seq */
+            first_divergence_seq: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string | null;
+            /** Mode */
+            mode: string;
+            /**
+             * Original Run Id
+             * Format: uuid
+             */
+            original_run_id: string;
+            /**
+             * Replay Run Id
+             * Format: uuid
+             */
+            replay_run_id: string;
+            summary: components["schemas"]["DivergenceSummary"];
+        };
+        /** DivergenceSummary */
+        DivergenceSummary: {
+            /** Different */
+            different: number;
+            /** Extra */
+            extra: number;
+            /** First Divergence Index */
+            first_divergence_index: number | null;
+            /** Matched */
+            matched: number;
+            /** Missing */
+            missing: number;
+            original: components["schemas"]["RunTotals"];
+            /** Output Match */
+            output_match: boolean;
+            /** Output Similarity */
+            output_similarity: number;
+            replay: components["schemas"]["RunTotals"];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -260,6 +544,80 @@ export interface components {
             duplicates: number;
             /** Run Ids */
             run_ids: string[];
+        };
+        /** JobClaim */
+        JobClaim: {
+            /**
+             * Lease Seconds
+             * @default 600
+             */
+            lease_seconds: number;
+            /** Types */
+            types?: ("replay" | "branch")[];
+            /** Worker Id */
+            worker_id: string;
+        };
+        /** JobComplete */
+        JobComplete: {
+            /** Result */
+            result?: {
+                [key: string]: unknown;
+            };
+        };
+        /** JobFail */
+        JobFail: {
+            /** Error */
+            error: string;
+            /**
+             * Retry
+             * @default true
+             */
+            retry: boolean;
+        };
+        /** JobOut */
+        JobOut: {
+            /** Attempts */
+            attempts: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error */
+            error: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Locked By */
+            locked_by: string | null;
+            /** Max Attempts */
+            max_attempts: number;
+            /** Payload */
+            payload: {
+                [key: string]: unknown;
+            };
+            /** Project Id */
+            project_id: string | null;
+            /** Result */
+            result: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Run After
+             * Format: date-time
+             */
+            run_after: string;
+            /** Status */
+            status: string;
+            /** Type */
+            type: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** ProjectCreate */
         ProjectCreate: {
@@ -301,6 +659,33 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "unavailable";
+        };
+        /** ReplayItem */
+        ReplayItem: {
+            report: components["schemas"]["DivergenceBrief"] | null;
+            run: components["schemas"]["RunSummary"];
+        };
+        /** ReplayList */
+        ReplayList: {
+            /** Items */
+            items: components["schemas"]["ReplayItem"][];
+            /** Jobs */
+            jobs: components["schemas"]["JobOut"][];
+        };
+        /** ReplayRequest */
+        ReplayRequest: {
+            /**
+             * Mode
+             * @default tools
+             * @enum {string}
+             */
+            mode: "tools" | "full";
+            /**
+             * On Miss
+             * @default strict
+             * @enum {string}
+             */
+            on_miss: "strict" | "live" | "error";
         };
         /** RunDetail */
         RunDetail: {
@@ -435,6 +820,21 @@ export interface components {
             tags: string[];
             /** Trace Id */
             trace_id: string;
+        };
+        /** RunTotals */
+        RunTotals: {
+            /** Cost Usd */
+            cost_usd: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Latency Ms */
+            latency_ms: number | null;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Status */
+            status: string;
+            /** Step Count */
+            step_count: number;
         };
         /** SpanIn */
         SpanIn: {
@@ -626,6 +1026,156 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiKeyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_claim_v1_jobs_claim_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobClaim"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description No job is available */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_job_v1_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_complete_v1_jobs__job_id__complete_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-api-key"?: string | null;
+            };
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobComplete"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_fail_v1_jobs__job_id__fail_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "x-api-key"?: string | null;
+            };
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobFail"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
                 };
             };
             /** @description Validation Error */
@@ -853,6 +1403,141 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_cassette_v1_runs__run_id__cassette_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CassetteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_divergence_v1_runs__run_id__divergence_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DivergenceOut"];
+                };
+            };
+            /** @description The replay run has not finished */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_replay_v1_runs__run_id__replay_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplayRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_replays_v1_runs__run_id__replays_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplayList"];
                 };
             };
             /** @description Validation Error */

@@ -1,6 +1,114 @@
 {
   "components": {
     "schemas": {
+      "AlignmentRow": {
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "original_seq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Seq"
+          },
+          "replay_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replay Name"
+          },
+          "replay_seq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replay Seq"
+          },
+          "similarity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Similarity"
+          },
+          "status": {
+            "enum": [
+              "match",
+              "different",
+              "missing",
+              "extra"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "step_kind": {
+            "title": "Step Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "kind",
+          "original_seq",
+          "replay_seq",
+          "step_kind",
+          "name",
+          "replay_name",
+          "similarity",
+          "detail"
+        ],
+        "title": "AlignmentRow",
+        "type": "object"
+      },
       "ApiKeyCreate": {
         "properties": {
           "name": {
@@ -146,6 +254,334 @@
         "title": "ApiKeyOut",
         "type": "object"
       },
+      "CassetteEntryOut": {
+        "properties": {
+          "cache_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cache Key"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "request": {
+            "title": "Request"
+          },
+          "response": {
+            "title": "Response"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seq",
+          "kind",
+          "name",
+          "request",
+          "response",
+          "error",
+          "cache_key"
+        ],
+        "title": "CassetteEntryOut",
+        "type": "object"
+      },
+      "CassetteOut": {
+        "description": "Recorded calls of a run, in the SDK's cassette format (`agentblackbox.Cassette`).",
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/CassetteEntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "output": {
+            "title": "Output"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "trace_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trace Id"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "run_id",
+          "trace_id",
+          "name",
+          "input",
+          "output",
+          "entries"
+        ],
+        "title": "CassetteOut",
+        "type": "object"
+      },
+      "DivergenceBrief": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "diverged": {
+            "title": "Diverged",
+            "type": "boolean"
+          },
+          "first_divergence_seq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Divergence Seq"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "original_run_id": {
+            "format": "uuid",
+            "title": "Original Run Id",
+            "type": "string"
+          },
+          "replay_run_id": {
+            "format": "uuid",
+            "title": "Replay Run Id",
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/DivergenceSummary"
+          }
+        },
+        "required": [
+          "id",
+          "original_run_id",
+          "replay_run_id",
+          "mode",
+          "diverged",
+          "first_divergence_seq",
+          "kind",
+          "summary",
+          "created_at"
+        ],
+        "title": "DivergenceBrief",
+        "type": "object"
+      },
+      "DivergenceOut": {
+        "properties": {
+          "alignment": {
+            "items": {
+              "$ref": "#/components/schemas/AlignmentRow"
+            },
+            "title": "Alignment",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "diverged": {
+            "title": "Diverged",
+            "type": "boolean"
+          },
+          "first_divergence_seq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Divergence Seq"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "original_run_id": {
+            "format": "uuid",
+            "title": "Original Run Id",
+            "type": "string"
+          },
+          "replay_run_id": {
+            "format": "uuid",
+            "title": "Replay Run Id",
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/DivergenceSummary"
+          }
+        },
+        "required": [
+          "id",
+          "original_run_id",
+          "replay_run_id",
+          "mode",
+          "diverged",
+          "first_divergence_seq",
+          "kind",
+          "summary",
+          "created_at",
+          "alignment"
+        ],
+        "title": "DivergenceOut",
+        "type": "object"
+      },
+      "DivergenceSummary": {
+        "properties": {
+          "different": {
+            "title": "Different",
+            "type": "integer"
+          },
+          "extra": {
+            "title": "Extra",
+            "type": "integer"
+          },
+          "first_divergence_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Divergence Index"
+          },
+          "matched": {
+            "title": "Matched",
+            "type": "integer"
+          },
+          "missing": {
+            "title": "Missing",
+            "type": "integer"
+          },
+          "original": {
+            "$ref": "#/components/schemas/RunTotals"
+          },
+          "output_match": {
+            "title": "Output Match",
+            "type": "boolean"
+          },
+          "output_similarity": {
+            "title": "Output Similarity",
+            "type": "number"
+          },
+          "replay": {
+            "$ref": "#/components/schemas/RunTotals"
+          }
+        },
+        "required": [
+          "matched",
+          "different",
+          "missing",
+          "extra",
+          "output_match",
+          "output_similarity",
+          "first_divergence_index",
+          "original",
+          "replay"
+        ],
+        "title": "DivergenceSummary",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -205,6 +641,178 @@
           "run_ids"
         ],
         "title": "IngestResponse",
+        "type": "object"
+      },
+      "JobClaim": {
+        "properties": {
+          "lease_seconds": {
+            "default": 600,
+            "maximum": 3600.0,
+            "minimum": 10.0,
+            "title": "Lease Seconds",
+            "type": "integer"
+          },
+          "types": {
+            "items": {
+              "enum": [
+                "replay",
+                "branch"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Types",
+            "type": "array"
+          },
+          "worker_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Worker Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "worker_id"
+        ],
+        "title": "JobClaim",
+        "type": "object"
+      },
+      "JobComplete": {
+        "properties": {
+          "result": {
+            "additionalProperties": true,
+            "title": "Result",
+            "type": "object"
+          }
+        },
+        "title": "JobComplete",
+        "type": "object"
+      },
+      "JobFail": {
+        "properties": {
+          "error": {
+            "maxLength": 10000,
+            "title": "Error",
+            "type": "string"
+          },
+          "retry": {
+            "default": true,
+            "title": "Retry",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "JobFail",
+        "type": "object"
+      },
+      "JobOut": {
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "locked_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked By"
+          },
+          "max_attempts": {
+            "title": "Max Attempts",
+            "type": "integer"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "title": "Payload",
+            "type": "object"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "run_after": {
+            "format": "date-time",
+            "title": "Run After",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "type",
+          "payload",
+          "status",
+          "attempts",
+          "max_attempts",
+          "locked_by",
+          "run_after",
+          "result",
+          "error",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "JobOut",
         "type": "object"
       },
       "ProjectCreate": {
@@ -294,6 +902,78 @@
           "pgvector"
         ],
         "title": "Readiness",
+        "type": "object"
+      },
+      "ReplayItem": {
+        "properties": {
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DivergenceBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "run": {
+            "$ref": "#/components/schemas/RunSummary"
+          }
+        },
+        "required": [
+          "run",
+          "report"
+        ],
+        "title": "ReplayItem",
+        "type": "object"
+      },
+      "ReplayList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReplayItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/JobOut"
+            },
+            "title": "Jobs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "jobs"
+        ],
+        "title": "ReplayList",
+        "type": "object"
+      },
+      "ReplayRequest": {
+        "properties": {
+          "mode": {
+            "default": "tools",
+            "enum": [
+              "tools",
+              "full"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "on_miss": {
+            "default": "strict",
+            "enum": [
+              "strict",
+              "live",
+              "error"
+            ],
+            "title": "On Miss",
+            "type": "string"
+          }
+        },
+        "title": "ReplayRequest",
         "type": "object"
       },
       "RunDetail": {
@@ -710,6 +1390,51 @@
           "branch_id"
         ],
         "title": "RunSummary",
+        "type": "object"
+      },
+      "RunTotals": {
+        "properties": {
+          "cost_usd": {
+            "title": "Cost Usd",
+            "type": "number"
+          },
+          "input_tokens": {
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Ms"
+          },
+          "output_tokens": {
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "step_count": {
+            "title": "Step Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "step_count",
+          "input_tokens",
+          "output_tokens",
+          "cost_usd",
+          "latency_ms"
+        ],
+        "title": "RunTotals",
         "type": "object"
       },
       "SpanIn": {
@@ -1156,6 +1881,297 @@
         "summary": "Revoke Api Key",
         "tags": [
           "projects"
+        ]
+      }
+    },
+    "/v1/jobs/claim": {
+      "post": {
+        "operationId": "post_claim_v1_jobs_claim_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobClaim"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "204": {
+            "description": "No job is available"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Claim the next job for a runner (API key required)",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/v1/jobs/{job_id}": {
+      "get": {
+        "operationId": "get_job_v1_jobs__job_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "A job's status and result",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/v1/jobs/{job_id}/complete": {
+      "post": {
+        "operationId": "post_complete_v1_jobs__job_id__complete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobComplete"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report a job as done",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/v1/jobs/{job_id}/fail": {
+      "post": {
+        "operationId": "post_fail_v1_jobs__job_id__fail_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobFail"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report a job as failed",
+        "tags": [
+          "jobs"
         ]
       }
     },
@@ -1657,6 +2673,191 @@
         "summary": "A run with all of its steps",
         "tags": [
           "runs"
+        ]
+      }
+    },
+    "/v1/runs/{run_id}/cassette": {
+      "get": {
+        "operationId": "get_cassette_v1_runs__run_id__cassette_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CassetteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "The run's recorded LLM and tool calls, for replay",
+        "tags": [
+          "replay"
+        ]
+      }
+    },
+    "/v1/runs/{run_id}/divergence": {
+      "get": {
+        "operationId": "get_divergence_v1_runs__run_id__divergence_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DivergenceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "The replay run has not finished"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "How a replay run differs from its original",
+        "tags": [
+          "replay"
+        ]
+      }
+    },
+    "/v1/runs/{run_id}/replay": {
+      "post": {
+        "operationId": "post_replay_v1_runs__run_id__replay_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplayRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Queue a replay of a run (picked up by `abb runner`)",
+        "tags": [
+          "replay"
+        ]
+      }
+    },
+    "/v1/runs/{run_id}/replays": {
+      "get": {
+        "operationId": "get_replays_v1_runs__run_id__replays_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Replays of a run",
+        "tags": [
+          "replay"
         ]
       }
     },

@@ -11,7 +11,9 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from abb_server import __version__
 from abb_server.api.health import router as health_router
+from abb_server.api.jobs import router as jobs_router
 from abb_server.api.projects import router as projects_router
+from abb_server.api.replay import router as replay_router
 from abb_server.api.runs import router as runs_router
 from abb_server.api.traces import router as traces_router
 from abb_server.config import Settings, get_settings
@@ -57,6 +59,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(traces_router)
     app.include_router(runs_router)
     app.include_router(projects_router)
+    app.include_router(replay_router)
+    app.include_router(jobs_router)
     return app
 
 

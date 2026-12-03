@@ -181,8 +181,30 @@ def _root_run_values(root: SpanIn) -> dict[str, Any]:
     }
 
 
-async def _apply_root(session: AsyncSession, run_id: uuid.UUID, root: SpanIn) -> None:
+async def _replay_of(
+    session: AsyncSession, project_id: uuid.UUID, run_id: uuid.UUID, value: Any
+) -> uuid.UUID | None:
+    """The original run of a replay, if ``value`` names another run in the same project."""
+    try:
+        original = uuid.UUID(str(value))
+    except ValueError:
+        return None
+    if original == run_id:
+        return None
+    return await session.scalar(
+        select(Run.id).where(Run.id == original, Run.project_id == project_id)
+    )
+
+
+async def _apply_root(
+    session: AsyncSession, project_id: uuid.UUID, run_id: uuid.UUID, root: SpanIn
+) -> None:
     values = _root_run_values(root)
+    replay_of = root.attributes.get(sc.ABB_REPLAY_OF)
+    if replay_of is not None:
+        original = await _replay_of(session, project_id, run_id, replay_of)
+        if original is not None:
+            values["replay_of"] = original
     outcome = root.attributes.get(sc.ABB_RUN_OUTCOME)
     if outcome in (Outcome.PASS.value, Outcome.FAIL.value):
         values["outcome"] = outcome
@@ -295,7 +317,7 @@ async def ingest_batch(
         run_id = run_ids[trace_id]
         touched.append(run_id)
         for root in (s for s in new_spans if s.parent_span_id is None):
-            await _apply_root(session, run_id, root)
+            await _apply_root(session, project_id, run_id, root)
     if touched:
         await session.execute(_AGGREGATE_SQL, {"run_ids": touched})
     await session.commit()
