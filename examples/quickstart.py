@@ -4,23 +4,30 @@
     ABB_API_KEY=abb_dev_local_key uv run python examples/quickstart.py
     ABB_API_KEY=abb_dev_local_key uv run python examples/quickstart.py --llm ollama
 
-By default the LLM is **offline**: an OpenAI client whose HTTP transport returns canned
-completions, so the example runs with no model and no network. ``--llm ollama`` uses a real
-local model through Ollama's OpenAI-compatible API instead.
+By default the LLM is **offline**: a scripted fake model (`agentblackbox.testing.ScriptedLLM`)
+behind a real OpenAI client, so the example runs with no model and no network. ``--llm ollama``
+uses a real local model through Ollama's OpenAI-compatible API instead.
+
+Replays: click "Replay run" on a run in the UI, then start a runner with this file's
+entrypoint. ``QUICKSTART_LLM=ollama`` replays with Ollama; ``QUICKSTART_MODEL=...`` changes the
+model name (a full-mode replay then reports the first LLM call as a divergence)::
+
+    ABB_API_KEY=abb_dev_local_key uv run abb runner --entrypoint examples/quickstart.py:agent
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 from typing import Any
 
-import httpx2
 from openai import OpenAI
 from openai.types.chat import ChatCompletionToolParam
 
 import agentblackbox as abb
+from agentblackbox.testing import ScriptedLLM
 
 QUESTIONS = [
     ("What is 17 * 23?", "391"),
@@ -29,6 +36,7 @@ QUESTIONS = [
     ("What is 100 / 0?", None),  # the tool fails: recorded as an error run
     ("What is 9 * 9?", "81"),
 ]
+EXPECTED = dict(QUESTIONS)
 
 TOOLS: list[ChatCompletionToolParam] = [
     {
@@ -54,67 +62,22 @@ def calculator(expression: str) -> str:
     return str(int(result) if float(result).is_integer() else result)
 
 
-def offline_transport() -> httpx2.MockTransport:
-    """Canned OpenAI responses: first ask for the calculator, then answer with its result."""
-
-    def handler(request: httpx2.Request) -> httpx2.Response:
-        body = json.loads(request.content)
-        messages = body["messages"]
-        last = messages[-1]
-        if last["role"] == "tool":
-            message: dict[str, Any] = {
-                "role": "assistant",
-                "content": f"The answer is {last['content']}.",
-            }
-            finish = "stop"
-        else:
-            expression = re.sub(r"[^\d+\-*/(). ]", "", last["content"]).strip()
-            message = {
-                "role": "assistant",
-                "content": None,
-                "tool_calls": [
-                    {
-                        "id": f"call_{abs(hash(expression)) % 10_000}",
-                        "type": "function",
-                        "function": {
-                            "name": "calculator",
-                            "arguments": json.dumps({"expression": expression}),
-                        },
-                    }
-                ],
-            }
-            finish = "tool_calls"
-        prompt_tokens = sum(len(str(m.get("content") or "")) for m in messages) // 4 + 20
-        return httpx2.Response(
-            200,
-            json={
-                "id": "chatcmpl-offline",
-                "object": "chat.completion",
-                "created": 0,
-                "model": body["model"],
-                "choices": [{"index": 0, "message": message, "finish_reason": finish}],
-                "usage": {
-                    "prompt_tokens": prompt_tokens,
-                    "completion_tokens": 15,
-                    "total_tokens": prompt_tokens + 15,
-                },
-            },
-        )
-
-    return httpx2.MockTransport(handler)
+def offline_policy(messages: list[dict[str, Any]], request: dict[str, Any]) -> Any:
+    """Scripted model: first ask for the calculator, then answer with its result."""
+    last = messages[-1]
+    if last["role"] == "tool":
+        return f"The answer is {last['content']}."
+    expression = re.sub(r"[^\d+\-*/(). ]", "", last["content"]).strip()
+    return {"tool_calls": [{"name": "calculator", "arguments": {"expression": expression}}]}
 
 
 def make_client(llm: str) -> tuple[OpenAI, str]:
+    model_override = os.environ.get("QUICKSTART_MODEL")
     if llm == "ollama":
-        return abb.wrap_openai(
-            OpenAI(base_url="http://localhost:11434/v1", api_key="ollama")
-        ), "qwen2.5:7b-instruct"
-    client = OpenAI(
-        base_url="http://offline.invalid/v1",
-        api_key="offline",
-        http_client=httpx2.Client(transport=offline_transport()),
-    )
-    return abb.wrap_openai(client, provider="offline"), "gpt-4o-mini"
+        client = OpenAI(base_url="http://localhost:11434/v1", api_key="ollama")
+        return abb.wrap_openai(client), model_override or "qwen2.5:7b-instruct"
+    client = ScriptedLLM(offline_policy).openai_client()
+    return abb.wrap_openai(client, provider="offline"), model_override or "gpt-4o-mini"
 
 
 def answer(client: OpenAI, model: str, question: str, expected: str | None) -> str:
@@ -145,6 +108,12 @@ def answer(client: OpenAI, model: str, question: str, expected: str | None) -> s
                 )
         run.set_outcome("fail", "no final answer after 4 turns")
         return ""
+
+
+def agent(question: str) -> str:
+    """Replay entrypoint: ``abb runner --entrypoint examples/quickstart.py:agent``."""
+    client, model = make_client(os.environ.get("QUICKSTART_LLM", "offline"))
+    return answer(client, model, question, EXPECTED.get(question))
 
 
 def main() -> None:

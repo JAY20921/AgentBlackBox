@@ -1,7 +1,7 @@
 # Convenience targets (Unix / Git Bash). Raw commands are listed in CLAUDE.md for PowerShell.
 UV ?= uv
 
-.PHONY: install up down db-local db-local-stop migrate api web api-types quickstart test test-py test-web lint fmt typecheck check
+.PHONY: install up down db-local db-local-stop migrate api web api-types quickstart runner test test-py test-web lint fmt typecheck check
 
 install:            ## Install Python + web dependencies
 	$(UV) sync
@@ -34,6 +34,9 @@ api-types:          ## Regenerate web/lib/api/{openapi.json,schema.d.ts} after A
 
 quickstart:         ## Send 5 example runs (offline LLM); needs ABB_API_KEY in the environment
 	$(UV) run python examples/quickstart.py
+
+runner:             ## Run replay jobs for the quickstart agent; needs ABB_API_KEY
+	$(UV) run abb runner --entrypoint examples/quickstart.py:agent
 
 test: test-py test-web
 
