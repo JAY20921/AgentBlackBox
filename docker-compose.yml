@@ -1,0 +1,74 @@
+# AgentBlackBox local stack.
+#   docker compose up --build                     # postgres + migrate + api + web
+#   docker compose --profile ollama up --build    # also start a local Ollama LLM
+name: agentblackbox
+
+x-server-env: &server-env
+  ABB_ENV: ${ABB_ENV:-dev}
+  ABB_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-abb}:${POSTGRES_PASSWORD:-abb}@postgres:5432/${POSTGRES_DB:-abb}
+  ABB_CORS_ORIGINS: '${ABB_CORS_ORIGINS:-["http://localhost:3000"]}'
+  ABB_LLM_BASE_URL: ${ABB_LLM_BASE_URL:-http://ollama:11434/v1}
+  ABB_LLM_API_KEY: ${ABB_LLM_API_KEY:-ollama}
+  ABB_LLM_MODEL: ${ABB_LLM_MODEL:-qwen2.5:7b-instruct}
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-abb}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-abb}
+      POSTGRES_DB: ${POSTGRES_DB:-abb}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    image: agentblackbox/server:dev
+    command: ["python", "-m", "abb_server.migrations"]
+    environment: *server-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    image: agentblackbox/server:dev
+    environment: *server-env
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: ./web
+      args:
+        NEXT_PUBLIC_ABB_API_URL: ${NEXT_PUBLIC_ABB_API_URL:-http://localhost:8000}
+    image: agentblackbox/web:dev
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    ports:
+      - "${OLLAMA_PORT:-11434}:11434"
+    volumes:
+      - ollama:/root/.ollama
+
+volumes:
+  pgdata:
+  ollama:

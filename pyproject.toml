@@ -1,0 +1,76 @@
+[project]
+name = "agentblackbox-workspace"
+version = "0.0.0"
+description = "AgentBlackBox monorepo workspace (not published)"
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["sdk", "server"]
+
+[tool.uv.sources]
+agentblackbox = { workspace = true }
+abb-server = { workspace = true }
+
+[dependency-groups]
+dev = [
+    "agentblackbox",
+    "abb-server",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.6",
+    "mypy>=2.4.1",
+    "hypothesis>=6.170.27",
+    "httpx>=0.29.0",
+    "pgserver>=0.1.4 ; platform_machine == 'x86_64' or sys_platform != 'linux'",
+]
+
+# ---------------------------------------------------------------- ruff
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["web", "server/alembic/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "RUF", "ASYNC", "PT"]
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["agentblackbox", "abb_server"]
+
+# ---------------------------------------------------------------- mypy
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+plugins = ["pydantic.mypy"]
+mypy_path = ["sdk/src", "server"]
+explicit_package_bases = true
+exclude = ["server/alembic/versions/"]
+
+[[tool.mypy.overrides]]
+module = ["pgserver", "pgserver.*", "pgvector.*", "asyncpg", "asyncpg.*"]
+follow_imports = "skip"
+ignore_missing_imports = true
+
+# ---------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["sdk/tests", "server/tests"]
+addopts = "-ra --import-mode=importlib"
+
+[tool.coverage.run]
+source = ["abb_server", "agentblackbox"]
+branch = true
+concurrency = ["greenlet", "thread"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "\\.\\.\\."]
