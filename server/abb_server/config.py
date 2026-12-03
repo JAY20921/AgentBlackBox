@@ -14,7 +14,11 @@ class Settings(BaseSettings):
 
     env: Literal["dev", "test", "prod"] = "dev"
     database_url: str = "postgresql+asyncpg://abb:abb@localhost:5432/abb"
-    cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+    cors_origins: list[str] = Field(
+        default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"]
+    )
+    # Dev convenience: an API key registered for the default project at startup.
+    bootstrap_api_key: str | None = None
 
     # Local-first LLM (any OpenAI-compatible endpoint; Ollama by default).
     llm_base_url: str = "http://localhost:11434/v1"

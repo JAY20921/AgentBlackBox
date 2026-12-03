@@ -6,7 +6,8 @@ name: agentblackbox
 x-server-env: &server-env
   ABB_ENV: ${ABB_ENV:-dev}
   ABB_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-abb}:${POSTGRES_PASSWORD:-abb}@postgres:5432/${POSTGRES_DB:-abb}
-  ABB_CORS_ORIGINS: '${ABB_CORS_ORIGINS:-["http://localhost:3000"]}'
+  ABB_CORS_ORIGINS: '${ABB_CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000"]}'
+  ABB_BOOTSTRAP_API_KEY: ${ABB_BOOTSTRAP_API_KEY:-abb_dev_local_key}
   ABB_LLM_BASE_URL: ${ABB_LLM_BASE_URL:-http://ollama:11434/v1}
   ABB_LLM_API_KEY: ${ABB_LLM_API_KEY:-ollama}
   ABB_LLM_MODEL: ${ABB_LLM_MODEL:-qwen2.5:7b-instruct}

@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
 
-import { ComingSoon } from "@/components/coming-soon";
-import { NAV_ITEMS } from "@/lib/nav";
+import { SettingsView } from "@/components/settings/settings-view";
 
-const item = NAV_ITEMS[3];
-
-export const metadata: Metadata = { title: item.label };
+export const metadata: Metadata = { title: "Settings" };
 
 export default function SettingsPage() {
-  return <ComingSoon item={item} />;
+  return <SettingsView />;
 }

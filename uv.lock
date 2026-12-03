@@ -20,6 +20,7 @@ name = "abb-server"
 version = "0.1.0"
 source = { editable = "server" }
 dependencies = [
+    { name = "agentblackbox" },
     { name = "alembic" },
     { name = "asyncpg" },
     { name = "fastapi" },
@@ -32,6 +33,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "agentblackbox", editable = "sdk" },
     { name = "alembic", specifier = ">=1.13" },
     { name = "asyncpg", specifier = ">=0.29" },
     { name = "fastapi", specifier = ">=0.115" },
@@ -85,9 +87,13 @@ source = { virtual = "." }
 dev = [
     { name = "abb-server" },
     { name = "agentblackbox" },
+    { name = "anthropic" },
     { name = "httpx" },
     { name = "hypothesis" },
+    { name = "langchain-core" },
+    { name = "langgraph" },
     { name = "mypy" },
+    { name = "openai" },
     { name = "pgserver", marker = "platform_machine == 'x86_64' or sys_platform != 'linux'" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
@@ -101,9 +107,13 @@ dev = [
 dev = [
     { name = "abb-server", editable = "server" },
     { name = "agentblackbox", editable = "sdk" },
+    { name = "anthropic", specifier = ">=2.16.0" },
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "hypothesis", specifier = ">=6.170.27" },
+    { name = "langchain-core", specifier = ">=1.8.5" },
+    { name = "langgraph", specifier = ">=1.2.25" },
     { name = "mypy", specifier = ">=2.4.1" },
+    { name = "openai", specifier = ">=3.63.0" },
     { name = "pgserver", marker = "platform_machine == 'x86_64' or sys_platform != 'linux'", specifier = ">=0.1.4" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "pytest-asyncio", specifier = ">=1.5.0" },

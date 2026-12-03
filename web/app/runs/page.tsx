@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { ComingSoon } from "@/components/coming-soon";
-import { NAV_ITEMS } from "@/lib/nav";
+import { RunsView } from "@/components/runs/runs-view";
+import { Skeleton } from "@/components/ui/skeleton";
 
-const item = NAV_ITEMS[0];
-
-export const metadata: Metadata = { title: item.label };
+export const metadata: Metadata = { title: "Runs" };
 
 export default function RunsPage() {
-  return <ComingSoon item={item} />;
+  return (
+    // RunsView reads search params, so it renders inside Suspense (Cache Components).
+    <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <RunsView />
+    </Suspense>
+  );
 }

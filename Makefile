@@ -1,7 +1,7 @@
 # Convenience targets (Unix / Git Bash). Raw commands are listed in CLAUDE.md for PowerShell.
 UV ?= uv
 
-.PHONY: install up down db-local db-local-stop migrate api web test test-py test-web lint fmt typecheck check
+.PHONY: install up down db-local db-local-stop migrate api web api-types quickstart test test-py test-web lint fmt typecheck check
 
 install:            ## Install Python + web dependencies
 	$(UV) sync
@@ -28,6 +28,13 @@ api:                ## Run the API with auto-reload
 web:                ## Run the Next.js dev server
 	cd web && npm run dev
 
+api-types:          ## Regenerate web/lib/api/{openapi.json,schema.d.ts} after API changes
+	$(UV) run python scripts/export_openapi.py
+	cd web && npm run gen:api
+
+quickstart:         ## Send 5 example runs (offline LLM); needs ABB_API_KEY in the environment
+	$(UV) run python examples/quickstart.py
+
 test: test-py test-web
 
 test-py:
@@ -46,7 +53,7 @@ fmt:
 	$(UV) run ruff format .
 
 typecheck:
-	$(UV) run mypy sdk/src server/abb_server server/tests sdk/tests scripts
+	$(UV) run mypy sdk/src server/abb_server server/tests sdk/tests scripts examples
 	cd web && npm run typecheck
 
 check: lint typecheck test   ## Everything CI runs (minus Docker build)
