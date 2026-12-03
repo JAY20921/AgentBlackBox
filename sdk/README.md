@@ -46,7 +46,41 @@ from agentblackbox.adapters.langgraph import AgentBlackBoxCallbackHandler
 graph.invoke(inputs, config={"callbacks": [AgentBlackBoxCallbackHandler(run_name="my-graph")]})
 ```
 
-Tests: `from agentblackbox.testing import capture_spans` collects spans in memory.
+## Deterministic replay
+
+Every LLM and tool call is recorded with a cache key, so a run can be replayed from its
+**cassette**:
+
+- `tools` mode serves the recorded tool results and calls the LLM live. It answers "given an
+  identical environment, does the model behave the same?"
+- `full` mode serves the LLM responses too, for a fully deterministic run.
+
+```python
+cassette = abb.Cassette.load("run.json")  # or fetched from GET /v1/runs/{id}/cassette
+with abb.replay(cassette, mode="full", on_miss="strict"):
+    answer(**cassette.input)
+```
+
+- A call that is not in the cassette stops the replay (`strict`). It can instead raise
+  `abb.CassetteMissError` (`error`), or run for real (`live`).
+- Drop volatile arguments before hashing with `@abb.normalizer("tool_name")`.
+- Route time and randomness through `abb.now()` and `abb.random()` so replays see the same
+  values.
+
+Replays started from the UI are queued as jobs. Run them next to your code:
+
+```bash
+abb runner --entrypoint my_pkg.agent:answer     # or path/to/file.py:answer
+```
+
+The entrypoint is called with the original run's input, and it must start a run
+(`@abb.trace` or `abb.run`). The server then reports where the replay diverged from the
+original.
+
+## Testing
+
+- `from agentblackbox.testing import capture_spans` collects spans in memory.
+- `ScriptedLLM(policy)` is a deterministic fake model behind a real OpenAI client.
 
 The exporter batches spans on a background thread, retries with backoff, and never blocks
 your agent. If its queue is full it drops spans and logs a warning.

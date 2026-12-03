@@ -11,6 +11,7 @@ import contextvars
 import datetime as dt
 import functools
 import inspect
+import random
 import secrets
 import threading
 import traceback
@@ -20,7 +21,9 @@ from contextlib import contextmanager
 from typing import Any, Literal, TypeVar, cast, overload
 
 from agentblackbox import semconv as sc
+from agentblackbox.cassette import OccurrenceCounter, args_digest, format_key
 from agentblackbox.config import get_config
+from agentblackbox.replay import REPLAY_TAG, ReplaySession, current_replay, raise_recorded
 from agentblackbox.serialize import to_jsonable, truncate
 
 F = TypeVar("F", bound=Callable[..., Any])
@@ -44,6 +47,7 @@ class RunState:
 
     def __init__(self, trace_id: str | None = None) -> None:
         self.trace_id = trace_id or new_trace_id()
+        self.occurrences = OccurrenceCounter()
         self._seq = 0
         self._lock = threading.Lock()
 
@@ -125,6 +129,7 @@ class Span:
         self.status = "error"
         self.error = {
             "type": type(exc).__qualname__,
+            "module": type(exc).__module__,
             "message": truncate(str(exc), limit),
             "stacktrace": truncate(
                 "".join(traceback.format_exception(type(exc), exc, exc.__traceback__)), limit
@@ -178,6 +183,14 @@ def current_trace_id() -> str | None:
     return span.trace_id if span else None
 
 
+def record_cache_key(span: Span, kind: str, name: str, digest: str) -> None:
+    """Set ``abb.cache_key`` on a recording span (occurrences are counted per run)."""
+    if span.run is None:
+        return
+    occurrence = span.run.occurrences.next(kind, name, digest)
+    span.set_attribute(sc.ABB_CACHE_KEY, format_key(kind, name, digest, occurrence))
+
+
 # ------------------------------------------------------------------ explicit start/end API
 def start_run(
     name: str = "agent_run",
@@ -199,6 +212,10 @@ def start_run(
         root.set_attribute(sc.ABB_RUN_METADATA, dict(metadata))
     if attributes:
         root.set_attributes(attributes)
+    session = current_replay()
+    if session is not None and session.claim_root(root.trace_id):
+        root.set_attributes(session.root_attributes())
+        root.set_attribute(sc.ABB_RUN_TAGS, [*(tags or []), REPLAY_TAG])
     return root
 
 
@@ -378,22 +395,91 @@ def tool(func: F, /) -> F: ...
 @overload
 def tool(*, name: str | None = None) -> Callable[[F], F]: ...
 def tool(func: F | None = None, /, *, name: str | None = None) -> F | Callable[[F], F]:
-    """Record calls to a tool function as ``execute_tool`` steps (arguments and result)."""
+    """Record calls to a tool function as ``execute_tool`` steps (arguments and result).
+
+    During a replay (`agentblackbox.replay`), recorded results are returned instead of calling
+    the function. Arguments and results are stored untruncated, because replay serves them.
+    """
 
     def decorate(f: F) -> F:
         tool_name = name or f.__name__
+        kind = sc.Kind.EXECUTE_TOOL
 
-        @contextmanager
-        def enter(arguments: dict[str, Any]) -> Iterator[Span]:
-            span = start_span(f"execute_tool {tool_name}", sc.Kind.EXECUTE_TOOL)
+        def begin(
+            args: tuple[Any, ...], kwargs: dict[str, Any]
+        ) -> tuple[Span, ReplaySession | None, Any]:
+            arguments = _bound_arguments(f, args, kwargs)
+            span = start_span(f"execute_tool {tool_name}", kind)
             span.set_attribute(sc.GEN_AI_TOOL_NAME, tool_name)
-            span.set_attribute(sc.GEN_AI_TOOL_CALL_ARGUMENTS, arguments)
+            span.set_attribute(sc.GEN_AI_TOOL_CALL_ARGUMENTS, arguments, max_chars=None)
+            session = current_replay()
+            if not span.recording and session is None:
+                return span, None, None
+            digest = args_digest(kind, tool_name, arguments)
+            record_cache_key(span, kind, tool_name, digest)
+            if session is None or not session.serves(kind):
+                return span, None, None
+            return span, session, session.lookup(kind, tool_name, digest)
+
+        def serve(span: Span, session: ReplaySession | None, found: Any) -> tuple[bool, Any]:
+            """(True, recorded result) when served from the cassette; raises recorded errors."""
+            if session is None:
+                return False, None
+            entry, occurrence = found
+            if entry is None:
+                session.handle_miss(kind, tool_name, occurrence)
+                span.set_attribute(sc.ABB_REPLAY_SOURCE, "live")
+                return False, None
+            span.set_attribute(sc.ABB_REPLAY_SOURCE, "cassette")
+            if entry.error:
+                raise_recorded(entry.error)
+            return True, entry.response
+
+        if inspect.iscoroutinefunction(f):
+
+            @functools.wraps(f)
+            async def async_wrapper(*args: Any, **kwargs: Any) -> Any:
+                span, session, found = begin(args, kwargs)
+                with use_span(span):
+                    served, result = serve(span, session, found)
+                    if not served:
+                        result = await f(*args, **kwargs)
+                    span.set_attribute(sc.GEN_AI_TOOL_CALL_RESULT, result, max_chars=None)
+                    return result
+
+            return cast(F, async_wrapper)
+
+        @functools.wraps(f)
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            span, session, found = begin(args, kwargs)
             with use_span(span):
-                yield span
+                served, result = serve(span, session, found)
+                if not served:
+                    result = f(*args, **kwargs)
+                span.set_attribute(sc.GEN_AI_TOOL_CALL_RESULT, result, max_chars=None)
+                return result
 
-        def on_result(span: Span, result: Any) -> None:
-            span.set_attribute(sc.GEN_AI_TOOL_CALL_RESULT, result)
-
-        return _wrap(f, enter, on_result)
+        return cast(F, wrapper)
 
     return decorate(func) if func is not None else decorate
+
+
+# ------------------------------------------------------------------ replayable non-determinism
+@tool(name="abb.now")
+def _now_iso() -> str:
+    return _now().isoformat()
+
+
+@tool(name="abb.random")
+def _random_float() -> float:
+    return random.random()
+
+
+def now() -> dt.datetime:
+    """The current UTC time, recorded as a tool call so that replays see the same value."""
+    return dt.datetime.fromisoformat(_now_iso())
+
+
+def random_float() -> float:
+    """A random float in [0, 1), recorded as a tool call so that replays see the same value."""
+    return float(_random_float())

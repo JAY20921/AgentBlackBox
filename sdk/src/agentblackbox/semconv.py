@@ -65,6 +65,13 @@ ABB_MCP_SERVER = "abb.mcp.server"
 # Raw provider request/response, kept untruncated so runs can be replayed exactly.
 ABB_LLM_REQUEST = "abb.llm.request"
 ABB_LLM_RESPONSE = "abb.llm.response"
+# Which client API made a chat call ("openai.chat.completions", "anthropic.messages"). Part of
+# the cassette key, because the request shapes differ.
+ABB_LLM_API = "abb.llm.api"
+
+# Replay: set on the root span of a replayed run, and on each served or live step.
+ABB_REPLAY_MODE = "abb.replay.mode"
+ABB_REPLAY_SOURCE = "abb.replay.source"  # "cassette" (served) or "live" (cache miss, ran live)
 
 ABB_RUN_TAGS = "abb.run.tags"
 ABB_RUN_METADATA = "abb.run.metadata"

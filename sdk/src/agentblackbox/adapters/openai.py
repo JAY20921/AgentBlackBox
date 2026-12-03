@@ -11,13 +11,20 @@ from __future__ import annotations
 
 from typing import Any, TypeVar
 
-from agentblackbox.adapters._stream import WRAPPED_MARKER, instrument_create
+from agentblackbox.adapters._stream import (
+    WRAPPED_MARKER,
+    instrument_create,
+    is_async_resource,
+    iterate,
+)
 from agentblackbox.llm import finish_chat_span, start_chat_span
 from agentblackbox.messages import openai_input_messages, openai_output_messages
 from agentblackbox.serialize import to_jsonable
 from agentblackbox.tracing import Span
 
 C = TypeVar("C")
+
+API = "openai.chat.completions"
 
 
 def _guess_provider(client: Any) -> str:
@@ -114,6 +121,57 @@ class _StreamAccumulator:
         }
 
 
+def _build_response(raw: dict[str, Any]) -> Any:
+    """A recorded ``chat.completion`` dict as a typed ``ChatCompletion`` (full-mode replay)."""
+    from openai.types.chat import ChatCompletion
+
+    data = {**raw, "object": "chat.completion"}
+    data["id"] = data.get("id") or "chatcmpl-replay"
+    data["created"] = data.get("created") or 0
+    data["model"] = data.get("model") or ""
+    return ChatCompletion.model_validate(data)
+
+
+def _build_stream(raw: dict[str, Any], is_async: bool) -> Any:
+    """A recorded response as a one-chunk stream (full-mode replay of ``stream=True``)."""
+    from openai.types.chat import ChatCompletionChunk
+
+    choices = []
+    for choice in raw.get("choices") or []:
+        message = choice.get("message") or {}
+        delta: dict[str, Any] = {"role": message.get("role") or "assistant"}
+        if message.get("content"):
+            delta["content"] = message["content"]
+        if message.get("tool_calls"):
+            delta["tool_calls"] = [
+                {
+                    "index": i,
+                    "id": call.get("id"),
+                    "type": call.get("type") or "function",
+                    "function": call.get("function"),
+                }
+                for i, call in enumerate(message["tool_calls"])
+            ]
+        choices.append(
+            {
+                "index": choice.get("index", 0),
+                "delta": delta,
+                "finish_reason": choice.get("finish_reason"),
+            }
+        )
+    chunk = ChatCompletionChunk.model_validate(
+        {
+            "id": raw.get("id") or "chatcmpl-replay",
+            "object": "chat.completion.chunk",
+            "created": raw.get("created") or 0,
+            "model": raw.get("model") or "",
+            "choices": choices,
+            "usage": raw.get("usage"),
+        }
+    )
+    return iterate([chunk], is_async)
+
+
 def wrap_openai(client: C, *, provider: str | None = None) -> C:
     """Instrument ``client.chat.completions.create`` (sync or async client). Idempotent."""
     completions: Any = client.chat.completions  # type: ignore[attr-defined]
@@ -122,8 +180,12 @@ def wrap_openai(client: C, *, provider: str | None = None) -> C:
     provider_name = provider or _guess_provider(client)
     completions.create = instrument_create(
         completions.create,
-        lambda kwargs: _start(kwargs, provider_name),
-        _finish,
-        _StreamAccumulator,
+        api=API,
+        is_async=is_async_resource(completions),
+        start=lambda kwargs: _start(kwargs, provider_name),
+        finish=_finish,
+        accumulator_factory=_StreamAccumulator,
+        build_response=_build_response,
+        build_stream=_build_stream,
     )
     return client

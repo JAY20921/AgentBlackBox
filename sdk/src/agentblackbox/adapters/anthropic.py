@@ -12,13 +12,20 @@ from __future__ import annotations
 import json
 from typing import Any, TypeVar
 
-from agentblackbox.adapters._stream import WRAPPED_MARKER, instrument_create
+from agentblackbox.adapters._stream import (
+    WRAPPED_MARKER,
+    instrument_create,
+    is_async_resource,
+    iterate,
+)
 from agentblackbox.llm import finish_chat_span, start_chat_span
 from agentblackbox.messages import anthropic_input_messages, anthropic_output_messages
 from agentblackbox.serialize import to_jsonable
 from agentblackbox.tracing import Span
 
 C = TypeVar("C")
+
+API = "anthropic.messages"
 
 
 def _start(kwargs: dict[str, Any], provider: str) -> Span:
@@ -92,6 +99,75 @@ class _StreamAccumulator:
         return message
 
 
+def _build_response(raw: dict[str, Any]) -> Any:
+    """A recorded ``message`` dict as a typed ``Message`` (full-mode replay)."""
+    from anthropic.types import Message
+
+    return Message.model_validate(raw)
+
+
+def _stream_events(raw: dict[str, Any]) -> list[dict[str, Any]]:
+    usage = dict(raw.get("usage") or {})
+    start_usage = {**usage, "input_tokens": usage.get("input_tokens") or 0, "output_tokens": 0}
+    message = {
+        **{k: v for k, v in raw.items() if k not in ("content", "stop_reason", "stop_sequence")},
+        "type": "message",
+        "role": raw.get("role") or "assistant",
+        "content": [],
+        "stop_reason": None,
+        "stop_sequence": None,
+        "usage": start_usage,
+    }
+    events: list[dict[str, Any]] = [{"type": "message_start", "message": message}]
+    for index, block in enumerate(raw.get("content") or []):
+        kind = block.get("type")
+        if kind == "text":
+            events.append(
+                {
+                    "type": "content_block_start",
+                    "index": index,
+                    "content_block": {"type": "text", "text": ""},
+                }
+            )
+            delta: dict[str, Any] | None = {"type": "text_delta", "text": block.get("text", "")}
+        elif kind == "tool_use":
+            events.append(
+                {
+                    "type": "content_block_start",
+                    "index": index,
+                    "content_block": {**block, "input": {}},
+                }
+            )
+            delta = {"type": "input_json_delta", "partial_json": json.dumps(block.get("input"))}
+        else:
+            events.append({"type": "content_block_start", "index": index, "content_block": block})
+            delta = None
+        if delta is not None:
+            events.append({"type": "content_block_delta", "index": index, "delta": delta})
+        events.append({"type": "content_block_stop", "index": index})
+    events.append(
+        {
+            "type": "message_delta",
+            "delta": {
+                "stop_reason": raw.get("stop_reason"),
+                "stop_sequence": raw.get("stop_sequence"),
+            },
+            "usage": {"output_tokens": usage.get("output_tokens") or 0},
+        }
+    )
+    events.append({"type": "message_stop"})
+    return events
+
+
+def _build_stream(raw: dict[str, Any], is_async: bool) -> Any:
+    """A recorded message as Messages API stream events (full-mode replay of ``stream=True``)."""
+    from anthropic.types import RawMessageStreamEvent
+    from pydantic import TypeAdapter
+
+    adapter: TypeAdapter[Any] = TypeAdapter(RawMessageStreamEvent)
+    return iterate([adapter.validate_python(e) for e in _stream_events(raw)], is_async)
+
+
 def wrap_anthropic(client: C, *, provider: str = "anthropic") -> C:
     """Instrument ``client.messages.create`` (sync or async client). Idempotent."""
     messages: Any = client.messages  # type: ignore[attr-defined]
@@ -99,8 +175,12 @@ def wrap_anthropic(client: C, *, provider: str = "anthropic") -> C:
         return client
     messages.create = instrument_create(
         messages.create,
-        lambda kwargs: _start(kwargs, provider),
-        _finish,
-        _StreamAccumulator,
+        api=API,
+        is_async=is_async_resource(messages),
+        start=lambda kwargs: _start(kwargs, provider),
+        finish=_finish,
+        accumulator_factory=_StreamAccumulator,
+        build_response=_build_response,
+        build_stream=_build_stream,
     )
     return client
